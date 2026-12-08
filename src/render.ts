@@ -14,7 +14,9 @@ const TAU = Math.PI * 2;
 const FLASH_TAU = 0.35;
 const TRAIL_ALPHA = 0.85;
 
-const BG_STARS = Array.from({ length: 260 }, () => ({
+// En pantallas pequeñas se repintan menos estrellas de fondo cada fotograma (el peor caso de
+// coste, «Los 30», pinta además 30 sistemas; eso es inherente al modo y no se toca aquí).
+const BG_STARS = Array.from({ length: window.innerWidth < 700 ? 140 : 260 }, () => ({
   x: Math.random(),
   y: Math.random(),
   size: Math.random() * 0.9 + 0.2,
@@ -44,15 +46,31 @@ export class Renderer {
   private w = 0;
   private h = 0;
   private dpr = 1;
-  private reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private reduceMotion: boolean;
+  // El tamaño se aplica al inicio de draw(): asignar canvas.width borra el lienzo, y hacerlo
+  // desde el ResizeObserver dejaba un fotograma en blanco hasta el siguiente dibujo.
+  private needsResize = true;
+  private dirty = true; // hay algo que repintar aunque nada se mueva
   cells: Cell[] = [];
 
   constructor(private canvas: HTMLCanvasElement) {
     const g = canvas.getContext('2d');
     if (!g) throw new Error('Canvas 2D no disponible');
     this.g = g;
-    new ResizeObserver(() => this.resize()).observe(canvas);
-    this.resize();
+    // Suscripción al cambio en vivo: si el usuario activa «reducir movimiento» con la página
+    // abierta, surte efecto sin recargar (antes se leía una sola vez en el constructor).
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    this.reduceMotion = motion.matches;
+    motion.addEventListener('change', (e) => {
+      this.reduceMotion = e.matches;
+      this.dirty = true;
+    });
+    new ResizeObserver(() => (this.needsResize = true)).observe(canvas);
+  }
+
+  /** Pide un repintado: ha cambiado algo de lo que se dibuja (sistema, modo, velocidad…). */
+  invalidate(): void {
+    this.dirty = true;
   }
 
   private resize(): void {
@@ -68,7 +86,16 @@ export class Renderer {
     return this.cells.find((c) => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h);
   }
 
-  draw(systems: System[], current: number, all: boolean, mult: number, now: number): void {
+  /**
+   * `moving`: las órbitas avanzan o aún se apaga algún destello. Si no, la imagen solo cambia
+   * por el parpadeo de las estrellas (que no hay con «reducir movimiento»), por un cambio de
+   * tamaño o por invalidate(): sin nada de eso se ahorra el fotograma.
+   */
+  draw(systems: System[], current: number, all: boolean, mult: number, now: number, moving: boolean): void {
+    if (!moving && this.reduceMotion && !this.dirty && !this.needsResize) return;
+    if (this.needsResize) this.resize();
+    this.needsResize = false;
+    this.dirty = false;
     const { g, w, h } = this;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     g.clearRect(0, 0, w, h);
@@ -91,8 +118,8 @@ export class Renderer {
     const cw = w / cols;
     const ch = h / rows;
     const R = Math.min(cw, ch) * 0.36;
-    // La familia de --sans. No hace falta esperar a document.fonts.ready: se repinta en
-    // cada fotograma y la cuadrícula no es la vista inicial, así que Archivo ya está cargada.
+    // La familia de --sans. No hace falta esperar a document.fonts.ready: la cuadrícula no es
+    // la vista inicial, así que Archivo ya está cargada cuando se dibuja.
     g.font = `500 ${Math.max(10, Math.min(12, cw / 11))}px Archivo, system-ui, sans-serif`;
     g.textAlign = 'center';
     systems.forEach((sys, i) => {

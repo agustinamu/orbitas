@@ -9,6 +9,7 @@ const PARTIALS: [number, number, number][] = [
   [3.01, 0.08, 0.5],
 ];
 const BELL_TAIL = Math.max(...PARTIALS.map(([, , d]) => d)) + 0.05;
+const REVERB_SECONDS = 3.5;
 
 // Tope de notas sonando a la vez (cada una son 7 nodos). A velocidad ×1 un sistema
 // llega como mucho a ~33; solo se alcanza con todos a la vez o a velocidades extremas.
@@ -21,6 +22,7 @@ export class Synth {
   private reverb: ConvolverNode;
   private drone: { gain: GainNode; oscs: OscillatorNode[] } | null = null;
   private voiceEnds: number[] = []; // fin de cada nota sonando, en orden de inicio
+  private sleepTimer = 0;
 
   constructor(volume: number) {
     const ctx = new AudioContext();
@@ -30,7 +32,7 @@ export class Synth {
     const comp = new DynamicsCompressorNode(ctx, { threshold: -18, ratio: 4 });
     this.master.connect(comp).connect(ctx.destination);
 
-    this.reverb = new ConvolverNode(ctx, { buffer: impulse(ctx, 3.5) });
+    this.reverb = new ConvolverNode(ctx, { buffer: impulse(ctx, REVERB_SECONDS) });
     this.reverb.connect(new GainNode(ctx, { gain: 0.5 })).connect(this.master);
     this.dry = new GainNode(ctx, { gain: 0.75 });
     this.dry.connect(this.master);
@@ -38,6 +40,22 @@ export class Synth {
 
   get now(): number {
     return this.ctx.currentTime;
+  }
+
+  /** Reanuda el contexto (también desde el estado «interrupted» de iOS). */
+  wake(): void {
+    clearTimeout(this.sleepTimer);
+    void this.ctx.resume();
+  }
+
+  /**
+   * Suspende el contexto para que no consuma en silencio. Con `afterTail` espera a que se
+   * apague lo que suena (última campana más su reverb; el fondo ambiental tarda menos).
+   */
+  sleep(afterTail = false): void {
+    clearTimeout(this.sleepTimer);
+    if (!afterTail) return void this.ctx.suspend();
+    this.sleepTimer = window.setTimeout(() => void this.ctx.suspend(), (BELL_TAIL + REVERB_SECONDS) * 1000);
   }
 
   setVolume(v: number): void {

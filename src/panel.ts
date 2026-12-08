@@ -4,6 +4,7 @@ import { AUTO_SPAN, noteName, type Tuning } from './music';
 import { MAX_ORBIT_SPREAD, type System } from './systems';
 
 const HIT_MS = 140; // duración del resaltado de la fila al sonar
+export const PAUSED_HINT = 'en pausa: pulsa Seguir (espacio)';
 
 const fmtDays = (p: number) => fmt(p, p < 100 ? 2 : p < 1000 ? 1 : 0);
 
@@ -11,12 +12,14 @@ export interface TuningView {
   sys: System; // sistema visible (para la velocidad en días y su k)
   all: boolean;
   mult: number;
+  playing: boolean;
   tuning: Tuning;
   volume: number;
 }
 
 export class Panel {
   private info = $('#info');
+  private live = $('#sr-status');
   private rows: HTMLElement[] = [];
   private timers: number[] = [];
   private el = {
@@ -27,10 +30,25 @@ export class Panel {
     k: $<HTMLInputElement>('#k'),
     kOut: $('#k-out'),
     kHint: $('#k-hint'),
+    vol: $<HTMLInputElement>('#vol'),
     volOut: $('#vol-out'),
   };
 
+  // Anuncio puntual en la región «live» discreta (no en #info, que se reconstruye al afinar).
+  // Con '' se vacía, para que el siguiente aviso se lea aunque repita el texto anterior.
+  announce(msg: string): void {
+    this.live.textContent = msg;
+  }
+
+  // Al reconstruir la ficha, cancela los resaltados de fila aún pendientes del sistema anterior:
+  // sus setTimeout apuntarían a <li> que ya no existen (o a filas distintas tras el re-render).
+  private clearTimers(): void {
+    for (const t of this.timers) clearTimeout(t);
+    this.timers = [];
+  }
+
   showSystem(sys: System): void {
+    this.clearTimers();
     const wide = sys.planets.some((p) => p.name.length > 2); // «Mercurio» frente a «b»
     const badges = [
       sys.inRhythm ? '<span class="badge">en ritmo</span>' : '',
@@ -56,6 +74,7 @@ export class Panel {
   }
 
   showAll(systems: System[]): void {
+    this.clearTimers();
     const n = systems.reduce((a, s) => a + s.planets.length, 0);
     this.info.innerHTML = `<h2>Los ${systems.length} a la vez</h2>
       <p class="star">${n} planetas</p><p class="dist">Cada sistema a su propia velocidad</p>
@@ -75,26 +94,36 @@ export class Panel {
     this.timers[i] = window.setTimeout(() => li.classList.remove('hit'), HIT_MS);
   }
 
-  showTuning({ sys, all, mult, tuning, volume }: TuningView): void {
+  // Los <output> no son región «live» (inundaban el lector al arrastrar o cambiar de sistema):
+  // el mismo texto va en el aria-valuetext de su deslizador.
+  showTuning({ sys, all, mult, playing, tuning, volume }: TuningView): void {
     const { el } = this;
     const daysPerSec = sys.baseSpeed * mult;
     const rate = all ? `velocidad × ${fmt(mult, mult < 10 ? 2 : 0)}` : `1 segundo = ${fmt(daysPerSec, daysPerSec < 10 ? 1 : 0)} días`;
     el.speedOut.textContent = rate;
-    el.rate.textContent = rate;
+    // En pausa no suena nada aunque el sonido esté activado (con «reducir movimiento» se
+    // arranca así): se dice aquí, junto a las órbitas paradas.
+    el.rate.textContent = playing ? rate : PAUSED_HINT;
     // En la cuadrícula pisaría la etiqueta del último sistema; ya está en la mesa de afinación.
-    el.rate.hidden = all;
+    // El aviso de pausa sí se muestra: no está en ningún otro sitio.
+    el.rate.hidden = all && playing;
     el.speed.value = String(Math.log10(mult));
+    el.speed.setAttribute('aria-valuetext', rate);
     el.speedReset.disabled = mult === 1;
 
     // En auto con todos a la vez no hay un k único: cada sistema tiene el suyo.
     const k = tuning.kAuto ? (all ? null : sys.k) : tuning.k;
     el.k.disabled = tuning.kAuto;
     if (k !== null) el.k.value = String(k);
-    el.kOut.textContent = k === null ? 'k auto' : `k = ${fmt(k, 2)}`;
+    const kText = k === null ? 'k auto' : `k = ${fmt(k, 2)}`;
+    el.kOut.textContent = kText;
+    el.k.setAttribute('aria-valuetext', kText);
     el.kHint.innerHTML =
       k === null
         ? `Cada sistema se comprime hasta caber en ${fmt(AUTO_SPAN / 12, 1)} octavas.`
         : `Órbita el doble de rápida → nota <b>${fmt(12 * k, 1)}</b> semitonos más aguda${k === 1 ? ' (relación real)' : ''}.`;
-    el.volOut.textContent = `${Math.round(volume * 100)} %`;
+    const volText = `${Math.round(volume * 100)} %`;
+    el.volOut.textContent = volText;
+    el.vol.setAttribute('aria-valuetext', volText);
   }
 }
