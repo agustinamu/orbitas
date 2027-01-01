@@ -266,6 +266,18 @@ function bindControls(): void {
     saveSettings();
   });
 
+  // Desplazar la página con el dedo sobre un deslizador: el navegador mueve el valor al tocar y
+  // después cancela el gesto para hacer scroll, sin devolverlo. Se restaura el de antes del toque.
+  for (const el of document.querySelectorAll<HTMLInputElement>('input[type=range]')) {
+    let before = el.value;
+    el.addEventListener('pointerdown', () => (before = el.value));
+    el.addEventListener('pointercancel', () => {
+      el.value = before;
+      el.dispatchEvent(new Event('input'));
+      el.dispatchEvent(new Event('change'));
+    });
+  }
+
   canvas.addEventListener('click', (e) => {
     if (!state.all) return;
     const r = canvas.getBoundingClientRect();
