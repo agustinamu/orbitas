@@ -82,8 +82,13 @@ export class Panel {
     this.rows = [];
   }
 
-  showError(): void {
-    this.info.innerHTML = '<p class="error">No se pudieron cargar los datos. Recarga la página.</p>';
+  showError(retry: () => void): void {
+    this.info.innerHTML = '<p class="error" role="alert">No se pudieron cargar los datos.</p><button type="button">Reintentar</button>';
+    const button = $<HTMLButtonElement>('#info button');
+    button.addEventListener('click', () => {
+      button.disabled = true;
+      retry();
+    });
   }
 
   flash(i: number): void {

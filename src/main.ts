@@ -379,7 +379,6 @@ function fillSelects(): void {
     groups.set(n, (groups.get(n) ?? '') + `<option value="${i}">${esc(s.name)}</option>`);
   });
   select.innerHTML = [...groups].map(([n, opts]) => `<optgroup label="${n} planetas">${opts}</optgroup>`).join('');
-  select.disabled = false;
 
   const top = $<HTMLSelectElement>('#top');
   let opts = '';
@@ -388,28 +387,35 @@ function fillSelects(): void {
   top.value = String(tuning.top);
 }
 
-loadSystems()
-  .then(({ file, systems: loaded }) => {
-    systems = loaded;
-    $('#data-credit').title = `${file.source}, consultado el ${file.retrieved}`;
-    loadSettings(); // antes de fillSelects: la nota tónica fija el valor del <select> #top
-    fillSelects();
-    bindControls();
-    // Refleja en los controles los ajustes recuperados (el resto los sincroniza showTuning).
-    $<HTMLInputElement>('#vol').value = String(state.volume);
-    $<HTMLInputElement>('#ambient').checked = state.ambient;
-    $<HTMLSelectElement>('#scale').value = tuning.scale;
-    $<HTMLInputElement>('#k-auto').checked = tuning.kAuto;
-    // El «30» del HTML es solo el texto de antes de cargar: aquí manda el número real.
-    buttons.all.textContent = `Los ${systems.length}`;
-    buttons.tour.title = `Recorre los ${systems.length} sistemas como el vídeo`;
-    // Si el hash nombra un sistema, se abre ese; si no existe, el de por defecto.
-    state.current = Math.max(0, systemFromHash());
-    syncButtons();
-    retune();
-    requestAnimationFrame(frame);
-  })
-  .catch((err: unknown) => {
+async function start(): Promise<void> {
+  let loaded: Awaited<ReturnType<typeof loadSystems>>;
+  try {
+    loaded = await loadSystems();
+  } catch (err) {
     console.error(err);
-    panel.showError();
-  });
+    panel.showError(() => void start());
+    return;
+  }
+  const { file } = loaded;
+  systems = loaded.systems;
+  $('#data-credit').title = `${file.source}, consultado el ${file.retrieved}`;
+  loadSettings(); // antes de fillSelects: la nota tónica fija el valor del <select> #top
+  fillSelects();
+  bindControls();
+  // Refleja en los controles los ajustes recuperados (el resto los sincroniza showTuning).
+  $<HTMLInputElement>('#vol').value = String(state.volume);
+  $<HTMLInputElement>('#ambient').checked = state.ambient;
+  $<HTMLSelectElement>('#scale').value = tuning.scale;
+  $<HTMLInputElement>('#k-auto').checked = tuning.kAuto;
+  // El «30» del HTML es solo el texto de antes de cargar: aquí manda el número real.
+  buttons.all.textContent = `Los ${systems.length}`;
+  buttons.tour.title = `Recorre los ${systems.length} sistemas como el vídeo`;
+  for (const el of document.querySelectorAll<HTMLElement>('[inert]')) el.inert = false;
+  // Si el hash nombra un sistema, se abre ese; si no existe, el de por defecto.
+  state.current = Math.max(0, systemFromHash());
+  syncButtons();
+  retune();
+  requestAnimationFrame(frame);
+}
+
+void start();

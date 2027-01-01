@@ -21,7 +21,8 @@
           <h1>Órbitas <span class="accent">que</span> suenan</h1>
           <span class="sub">— una nota por órbita —</span>
         </div>
-        <div class="controls">
+        <!-- inert hasta que main.ts carga los datos: antes de eso los controles no hacen nada. -->
+        <div class="controls" inert>
           <div class="group">
             <button id="btn-sound" class="accent">Activar sonido</button>
             <button id="btn-play" title="Pausa (espacio)">Pausa</button>
@@ -29,7 +30,7 @@
           <span class="sep"></span>
           <div class="group">
             <button id="btn-prev" title="Sistema anterior (←)" aria-label="Sistema anterior">‹</button>
-            <select id="system-select" title="Sistema planetario" aria-label="Sistema planetario" disabled></select>
+            <select id="system-select" title="Sistema planetario" aria-label="Sistema planetario"></select>
             <button id="btn-next" title="Sistema siguiente (→)" aria-label="Sistema siguiente">›</button>
           </div>
           <span class="sep"></span>
@@ -64,7 +65,7 @@
          aria-valuetext de cada deslizador. -->
     <div id="sr-status" class="sr-only" role="status"></div>
 
-    <section id="tuning" aria-label="Afinación">
+    <section id="tuning" aria-label="Afinación" inert>
       <div class="field">
         <label for="speed">Velocidad <output id="speed-out" aria-live="off"></output></label>
         <div class="row">

@@ -66,6 +66,11 @@
   display: none !important;
 }
 
+/* Controles sin datos todavía, o si la carga falla. */
+[inert] {
+  opacity: 0.4;
+}
+
 /* Solo para lectores de pantalla: fuera de la vista pero en el árbol accesible. */
 .sr-only {
   position: absolute;
@@ -219,7 +224,7 @@ optgroup {
 
 /* Los select tienen fondo --surface: el tinte va apilado sobre él. Con el rgba suelto, el de
    la cabecera (que no tiene fondo) se componía sobre --bg y se oscurecía en hover. */
-#topbar select:hover:not(:disabled),
+#topbar select:hover,
 #tuning select:hover {
   border-color: var(--accent);
   background: linear-gradient(rgba(var(--accent-rgb), 0.08), rgba(var(--accent-rgb), 0.08)), var(--surface);
@@ -313,6 +318,26 @@ optgroup {
 
 #info .error {
   color: var(--bad);
+}
+
+#info button {
+  align-self: start;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.8rem;
+  background: transparent;
+  border: 1.5px solid var(--line);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+#info button:hover,
+#info button:focus-visible {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.08);
+}
+
+#info button:focus-visible {
+  outline-offset: 2px;
 }
 
 .badges {
