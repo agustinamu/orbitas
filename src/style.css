@@ -655,10 +655,17 @@ optgroup {
     height: auto;
   }
 
+  /* min-height y no height: en un móvil apaisado (844×390) la ficha no cabe en la pantalla y la
+     afinación le tapaba 181 px. #sky no cuenta para el alto de la fila (contain: size): si no,
+     el lienzo, que se ajusta a ella, la haría crecer. */
   .stage {
     display: flex;
     flex-direction: column;
-    height: 100svh;
+    min-height: 100svh;
+  }
+
+  #sky {
+    contain: size;
   }
 }
 
@@ -745,6 +752,11 @@ optgroup {
   #topbar #btn-prev,
   #topbar #btn-next {
     flex: 0 0 3.5rem;
+  }
+
+  /* A 320 px la ficha del Sistema Solar se salía 8 px. */
+  .planets.wide li {
+    grid-template-columns: 5.2rem 6.2rem 3rem 1fr;
   }
 }
 
