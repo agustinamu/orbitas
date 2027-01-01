@@ -51,6 +51,7 @@ export class Renderer {
   // desde el ResizeObserver dejaba un fotograma en blanco hasta el siguiente dibujo.
   private needsResize = true;
   private dirty = true; // hay algo que repintar aunque nada se mueva
+  private visible = true; // el lienzo está en pantalla (en el móvil, la afinación queda debajo)
   cells: Cell[] = [];
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -66,6 +67,15 @@ export class Renderer {
       this.dirty = true;
     });
     new ResizeObserver(() => (this.needsResize = true)).observe(canvas);
+    new IntersectionObserver(
+      (entries) => {
+        this.visible = entries[entries.length - 1].isIntersecting;
+        this.dirty = true;
+      },
+      { rootMargin: '100px' }, // ya repintado cuando asoma
+    ).observe(canvas);
+    // En pausa no se repinta: si el navegador pierde el lienzo, hay que dibujarlo de nuevo.
+    canvas.addEventListener('contextrestored', () => this.invalidate());
   }
 
   /** Pide un repintado: ha cambiado algo de lo que se dibuja (sistema, modo, velocidad…). */
@@ -87,12 +97,12 @@ export class Renderer {
   }
 
   /**
-   * `moving`: las órbitas avanzan o aún se apaga algún destello. Si no, la imagen solo cambia
-   * por el parpadeo de las estrellas (que no hay con «reducir movimiento»), por un cambio de
-   * tamaño o por invalidate(): sin nada de eso se ahorra el fotograma.
+   * `moving`: las órbitas avanzan o aún se apaga algún destello. Si no, las estrellas del fondo
+   * se quedan quietas y solo se repinta por un cambio de tamaño o por invalidate(): en pausa se
+   * dibujaban 60 fotogramas por segundo solo por su parpadeo. Fuera de la pantalla, tampoco.
    */
   draw(systems: System[], current: number, all: boolean, mult: number, now: number, moving: boolean): void {
-    if (!moving && this.reduceMotion && !this.dirty && !this.needsResize) return;
+    if (!this.visible || (!moving && !this.dirty && !this.needsResize)) return;
     if (this.needsResize) this.resize();
     this.needsResize = false;
     this.dirty = false;
