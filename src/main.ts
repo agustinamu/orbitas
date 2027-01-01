@@ -125,6 +125,7 @@ function syncButtons(): void {
   tourStep.textContent = `${state.current + 1} de ${systems.length}`;
   select.value = String(state.current);
   renderer.invalidate();
+  void syncWakeLock();
 }
 
 // Estado de botones y lecturas. La ficha (#info) no cambia con Pausa o Sonido: la repinta
@@ -132,6 +133,32 @@ function syncButtons(): void {
 function sync(): void {
   syncButtons();
   showTuning();
+}
+
+// ── Pantalla encendida ───────────────────────────────────────────────
+// Con el sonido y las órbitas en marcha se pide que la pantalla no se apague: al bloquearse el
+// móvil la página se oculta y la música se corta. El navegador suelta el bloqueo al ocultar la
+// pestaña; se vuelve a pedir al regresar. Si no lo hay o lo niega (batería baja), no pasa nada.
+let wakeLock: WakeLockSentinel | null = null;
+let wakePending = false;
+const wantsAwake = () => state.sound && state.playing && !document.hidden;
+
+async function syncWakeLock(): Promise<void> {
+  if (!wantsAwake()) {
+    void wakeLock?.release();
+    wakeLock = null;
+    return;
+  }
+  if (wakePending || (wakeLock && !wakeLock.released) || !('wakeLock' in navigator)) return;
+  wakePending = true;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+  } catch {
+    return;
+  } finally {
+    wakePending = false;
+  }
+  if (!wantsAwake()) void syncWakeLock(); // se paró mientras se concedía
 }
 
 // ── Navegación ───────────────────────────────────────────────────────
@@ -324,6 +351,7 @@ function bindControls(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) synth?.sleep();
     else if (state.sound) synth?.wake();
+    void syncWakeLock();
   });
 
   // Si se activa «reducir movimiento» con la página abierta, se detiene la animación en marcha.
