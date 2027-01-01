@@ -13,6 +13,7 @@ const TAU = Math.PI * 2;
 // Duración del destello tras cruzar la vertical (constante de tiempo, s).
 const FLASH_TAU = 0.35;
 const TRAIL_ALPHA = 0.85;
+const MIN_CELL = 60; // px de ancho de cada sistema en la cuadrícula: lo que ocupa su nombre
 
 // En pantallas pequeñas se repintan menos estrellas de fondo cada fotograma (el peor caso de
 // coste, «Los 30», pinta además 30 sistemas; eso es inherente al modo y no se toca aquí).
@@ -121,9 +122,10 @@ export class Renderer {
       this.system(systems[current], w / 2, h / 2 + R * 0.03, R, mult, now, false);
       return;
     }
-    // Cuadrícula con tantas columnas como pida la proporción del lienzo.
+    // Cuadrícula con tantas columnas como pida la proporción del lienzo, sin bajar de 60 px: en el
+    // móvil, al pausar (el aviso acorta el lienzo), pasaba de 5 a 6 y cortaba «Sistema Solar».
     const n = systems.length;
-    const cols = Math.max(3, Math.round(Math.sqrt((n * w) / Math.max(1, h))));
+    const cols = Math.max(3, Math.min(Math.floor(w / MIN_CELL), Math.round(Math.sqrt((n * w) / Math.max(1, h)))));
     const rows = Math.ceil(n / cols);
     const cw = w / cols;
     const ch = h / rows;

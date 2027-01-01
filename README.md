@@ -43,6 +43,13 @@ Los planetas arrancan alineados en la vertical: las fases iniciales reales no se
 «≈ 3:2» marca dos vecinos con periodos a menos de un 2 % de una razón sencilla;
 «en ritmo», que todos los pares vecinos lo están.
 
+## Recorrido
+
+Pasa por los 30 sistemas y acaba con todos a la vez (unos 14 minutos y medio a
+velocidad ×1). Activa el sonido al empezar. Cada etapa dura 24 s o lo que tarde en
+sonar el planeta más lento (Neptuno, 2 minutos); ‹ › cambian de etapa sin salir.
+Mientras hay sonido y las órbitas se mueven, se pide que la pantalla no se apague.
+
 ## Datos
 
 | Script | Genera | Fuente |
