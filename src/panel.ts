@@ -4,9 +4,19 @@ import { AUTO_SPAN, noteName, type Tuning } from './music';
 import { MAX_ORBIT_SPREAD, type System } from './systems';
 
 const HIT_MS = 140; // duración del resaltado de la fila al sonar
-export const PAUSED_HINT = 'en pausa: pulsa Seguir (espacio)';
+const PAUSED_HINT = 'en pausa: pulsa Seguir';
 
 const fmtDays = (p: number) => fmt(p, p < 100 ? 2 : p < 1000 ? 1 : 0);
+
+/** Qué significan «≈ 3:2» y «en ritmo», con la primera resonancia del propio sistema. */
+function ratioHelp(sys: System): string {
+  const ratio = sys.planets.find((p) => p.ratio)?.ratio;
+  if (!ratio) return '';
+  const [fast, slow] = ratio.split(':');
+  return `<p><b>≈ ${ratio}</b>: mientras un planeta da ${fast} vueltas, el siguiente da ${slow}.${
+    sys.inRhythm ? ' <b>En ritmo</b>: pasa algo así entre todos los vecinos.' : ''
+  }</p>`;
+}
 
 export interface TuningView {
   sys: System; // sistema visible (para la velocidad en días y su k)
@@ -19,6 +29,7 @@ export interface TuningView {
 
 export class Panel {
   private info = $('#info');
+  private how = $('#how');
   private live = $('#sr-status');
   private rows: HTMLElement[] = [];
   private timers: number[] = [];
@@ -71,6 +82,8 @@ export class Panel {
         )
         .join('')}</ul>`;
     this.rows = [...this.info.querySelectorAll<HTMLElement>('li')];
+    this.how.hidden = false;
+    this.how.innerHTML = `<p>Cada planeta suena al cruzar la línea vertical.</p>${ratioHelp(sys)}`;
   }
 
   showAll(systems: System[]): void {
@@ -78,8 +91,9 @@ export class Panel {
     const n = systems.reduce((a, s) => a + s.planets.length, 0);
     this.info.innerHTML = `<h2>Los ${systems.length} a la vez</h2>
       <p class="star">${n} planetas</p><p class="dist">Cada sistema a su propia velocidad</p>
-      <p class="fact">Haz clic en un sistema para escucharlo solo</p>`;
+      <p class="fact">Elige un sistema para escucharlo solo</p>`;
     this.rows = [];
+    this.how.hidden = true; // taparía la cuadrícula
   }
 
   showError(retry: () => void): void {

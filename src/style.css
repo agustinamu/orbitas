@@ -420,6 +420,7 @@ optgroup {
 }
 
 #sky {
+  grid-area: 1 / 2; /* explícita: #how comparte la celda */
   position: relative;
   min-width: 0;
   min-height: 0;
@@ -464,6 +465,30 @@ optgroup {
   padding-bottom: 1.9rem;
 }
 
+/* Explicación breve, en la esquina de arriba del dibujo, que las órbitas no ocupan. En el móvil
+   va debajo (ver «Móvil»). */
+#how {
+  grid-area: 1 / 2;
+  place-self: start;
+  position: relative; /* encima del lienzo */
+  width: 9.5rem;
+  padding-top: 0.8rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text-dim);
+  pointer-events: none;
+}
+
+#how p {
+  margin: 0 0 0.5rem;
+  text-wrap: pretty;
+}
+
+#how b {
+  font-weight: 600;
+  color: var(--text);
+}
+
 #tour-progress {
   position: absolute;
   left: 0;
@@ -494,6 +519,10 @@ optgroup {
     color: CanvasText;
     font-size: 0.8rem;
     line-height: 1.4;
+  }
+
+  #how {
+    margin-top: 4.5rem; /* bajo el aviso */
   }
 }
 
@@ -726,6 +755,15 @@ optgroup {
   }
 }
 
+/* Ahí, con poco ancho, la explicación pisaría las órbitas: va en su propia fila bajo la ficha. */
+@media (min-width: 821px) and (max-width: 1000px) and (max-height: 830px) {
+  #how {
+    grid-area: 2 / 1 / auto / -1;
+    width: auto;
+    padding-top: 0;
+  }
+}
+
 /* ── Móvil: todo en columna y la página hace scroll ───────────────── */
 @media (max-width: 820px) {
   html,
@@ -759,8 +797,18 @@ optgroup {
      un 40 % de mediana) y cambiaba de sitio hasta 191 px según el largo de cada ficha. */
   #sky {
     order: -1;
+    grid-area: auto;
     aspect-ratio: 1;
     max-width: 100%;
+  }
+
+  #how {
+    order: -1;
+    grid-area: auto;
+    width: auto;
+    margin-top: 0;
+    padding-top: 0;
+    font-size: 0.8rem;
   }
 
   #statusbar .credit {
