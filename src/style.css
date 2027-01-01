@@ -160,6 +160,11 @@ a:focus-visible {
   margin-left: auto;
 }
 
+/* Cada grupo es una fila en el móvil; en el resto, los botones fluyen seguidos. */
+.controls .group {
+  display: contents;
+}
+
 .controls .sep {
   width: 1px;
   align-self: stretch;
@@ -247,6 +252,11 @@ optgroup {
    conmutador pulsado, que ya es coral de relleno y de borde, ni cambiaba el del sonido. */
 #topbar button:focus-visible {
   outline-offset: 2px;
+}
+
+/* El ancho de «Activar sonido»: al pasar a «Silenciar» se recolocaban los botones de al lado. */
+#btn-sound {
+  min-width: 9.95rem;
 }
 
 #btn-prev,
@@ -691,6 +701,50 @@ optgroup {
 
   #statusbar .credit {
     margin-left: 0;
+  }
+}
+
+/* Cabecera del móvil: tres filas fijas, cada una de lado a lado. */
+@media (max-width: 560px) {
+  .controls {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .controls .group {
+    display: flex;
+    gap: 0.4rem;
+  }
+
+  .controls .sep {
+    display: none;
+  }
+
+  #topbar button,
+  #topbar select {
+    flex: 1 1 auto;
+    min-height: 2.75rem; /* 44 px */
+    padding-inline: 0.4rem;
+  }
+
+  #topbar select {
+    min-width: 0;
+    padding-inline: 0.8rem;
+  }
+
+  /* Ancho fijo: el texto de los dos cambia al pulsarlos. */
+  #topbar #btn-sound {
+    flex: 0 0 62%;
+  }
+
+  #topbar #btn-play {
+    min-width: 0;
+  }
+
+  #topbar #btn-prev,
+  #topbar #btn-next {
+    flex: 0 0 3.5rem;
   }
 }
 

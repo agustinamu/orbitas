@@ -22,17 +22,23 @@
           <span class="sub">— una nota por órbita —</span>
         </div>
         <div class="controls">
-          <button id="btn-sound" class="accent">Activar sonido</button>
+          <div class="group">
+            <button id="btn-sound" class="accent">Activar sonido</button>
+            <button id="btn-play" title="Pausa (espacio)">Pausa</button>
+          </div>
           <span class="sep"></span>
-          <button id="btn-prev" title="Sistema anterior (←)" aria-label="Sistema anterior">‹</button>
-          <select id="system-select" title="Sistema planetario" aria-label="Sistema planetario" disabled></select>
-          <button id="btn-next" title="Sistema siguiente (→)" aria-label="Sistema siguiente">›</button>
+          <div class="group">
+            <button id="btn-prev" title="Sistema anterior (←)" aria-label="Sistema anterior">‹</button>
+            <select id="system-select" title="Sistema planetario" aria-label="Sistema planetario" disabled></select>
+            <button id="btn-next" title="Sistema siguiente (→)" aria-label="Sistema siguiente">›</button>
+          </div>
           <span class="sep"></span>
-          <button id="btn-play" title="Pausa (espacio)">Pausa</button>
-          <button id="btn-restart" title="Vuelve a alinear los planetas en la vertical">Reiniciar</button>
-          <!-- El «30» de estos dos lo reescribe main.ts con el número real de sistemas. -->
-          <button id="btn-tour" aria-pressed="false" title="Recorre los 30 sistemas como el vídeo">Recorrido</button>
-          <button id="btn-all" aria-pressed="false" title="Todos los sistemas sonando a la vez">Los 30</button>
+          <div class="group">
+            <button id="btn-restart" title="Vuelve a alinear los planetas en la vertical">Reiniciar</button>
+            <!-- El «30» de estos dos lo reescribe main.ts con el número real de sistemas. -->
+            <button id="btn-tour" aria-pressed="false" title="Recorre los 30 sistemas como el vídeo">Recorrido</button>
+            <button id="btn-all" aria-pressed="false" title="Todos los sistemas sonando a la vez">Los 30</button>
+          </div>
         </div>
       </header>
 
