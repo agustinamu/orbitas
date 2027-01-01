@@ -681,7 +681,10 @@ optgroup {
     padding-top: 1rem;
   }
 
+  /* El dibujo va antes que la ficha: debajo de ella casi no se veía sin desplazarse (a 390×664,
+     un 40 % de mediana) y cambiaba de sitio hasta 191 px según el largo de cada ficha. */
   #sky {
+    order: -1;
     aspect-ratio: 1;
     max-width: 100%;
   }
