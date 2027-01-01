@@ -8,7 +8,8 @@ import { Renderer } from './render';
 import { Panel } from './panel';
 import { advance } from './clock';
 
-const TOUR_SECONDS = 24; // por sistema
+const TOUR_SECONDS = 24; // por sistema, como mínimo
+const TOUR_TAIL = 2; // s tras la primera nota del planeta más lento
 const TOUR_ALL_SECONDS = 45; // final con todos a la vez
 const AMP_ONE = 0.16; // nivel de cada nota con un sistema
 const AMP_ALL = 0.035; // con todos sonando a la vez
@@ -370,7 +371,13 @@ function step(dt: number, now: number): void {
   });
 }
 
-const stageSeconds = (): number => (state.all ? TOUR_ALL_SECONDS : TOUR_SECONDS);
+// Cada etapa dura al menos hasta que suena el planeta más lento: con 24 s fijos no se oían
+// Kepler-62 f, Kepler-90 h, Urano ni Neptuno (120 s). A menos de ×1 no se alarga más.
+function stageSeconds(): number {
+  if (state.all) return TOUR_ALL_SECONDS;
+  const { pMax, baseSpeed } = currentSystem();
+  return Math.max(TOUR_SECONDS, pMax / (baseSpeed * Math.max(1, state.mult)) + TOUR_TAIL);
+}
 
 function stepTour(dt: number): void {
   state.tourT += dt;
