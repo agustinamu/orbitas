@@ -632,6 +632,25 @@ optgroup {
   #statusbar .tip {
     display: none;
   }
+
+  /* Zonas de toque de 44 px; el dibujo de cada control no cambia. Los enlaces de los créditos van
+     dentro de una frase y se quedan como están. */
+  #tuning select,
+  #tuning .check,
+  #tuning button.mini,
+  #tuning input[type='range'],
+  #statusbar .back {
+    min-height: 2.75rem;
+  }
+
+  #statusbar .back {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  #statusbar {
+    align-items: center;
+  }
 }
 
 /* ── Pantallas bajas: cabecera y escenario llenan la pantalla; afinación y pie, con scroll ──
