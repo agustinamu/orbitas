@@ -445,6 +445,19 @@ optgroup {
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
+
+/* «3 de 30»: en la otra esquina de abajo, que las órbitas tampoco ocupan. */
+#tour-step {
+  position: absolute;
+  right: 0;
+  bottom: 0.4rem;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
 /* En la cuadrícula solo se muestra el aviso de pausa, y caería sobre las etiquetas de la última
    fila (en móvil está completa): se le reserva una franja bajo el lienzo, que encoge para dejarla. */
 #sky:has(> #canvas.pick ~ #rate:not([hidden])) {

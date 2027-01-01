@@ -84,6 +84,7 @@ const canvas = $<HTMLCanvasElement>('#canvas');
 const renderer = new Renderer(canvas);
 const select = $<HTMLSelectElement>('#system-select');
 const tourProgress = $('#tour-progress');
+const tourStep = $('#tour-step');
 const buttons = {
   sound: $('#btn-sound'),
   play: $('#btn-play'),
@@ -119,6 +120,8 @@ function syncButtons(): void {
   buttons.play.title = state.playing ? 'Pausa (espacio)' : 'Seguir (espacio)';
   buttons.sound.textContent = state.sound ? 'Silenciar' : 'Activar sonido';
   canvas.classList.toggle('pick', state.all);
+  tourStep.hidden = !state.tour || state.all; // en la cuadrícula final pisaría el último nombre
+  tourStep.textContent = `${state.current + 1} de ${systems.length}`;
   select.value = String(state.current);
   renderer.invalidate();
 }
@@ -158,7 +161,15 @@ function choose(i: number, keepTour = false, announce = true): void {
   history.replaceState(null, '', `#${slug(currentSystem().name)}`);
   syncButtons();
   retune();
-  panel.announce(announce ? currentSystem().name : '');
+  const step = state.tour ? `, ${state.current + 1} de ${systems.length}` : '';
+  panel.announce(announce ? currentSystem().name + step : '');
+}
+
+/** ‹ › y las flechas. Durante el recorrido pasan de etapa sin salir de él. */
+function go(step: 1 | -1): void {
+  if (!state.tour) return choose(state.current + step);
+  if (step === 1) return nextStage();
+  choose(state.all ? state.current : Math.max(0, state.current - 1), true);
 }
 
 function showAll(on: boolean): void {
@@ -176,9 +187,9 @@ function setSpeed(mult: number): void {
   showTuning();
 }
 
-function toggleSound(): void {
+function setSound(on: boolean): void {
   synth ??= new Synth(state.volume);
-  state.sound = !state.sound;
+  state.sound = on;
   if (state.sound) synth.wake();
   synth.setDrone(state.sound && state.ambient, tuning.top);
   if (!state.sound) synth.sleep(true); // cuando se apague la cola de lo que suena
@@ -195,9 +206,9 @@ function bindControls(): void {
   };
 
   on<HTMLSelectElement>('#system-select', 'change', (el) => choose(Number(el.value), false, false));
-  on('#btn-prev', 'click', () => choose(state.current - 1));
-  on('#btn-next', 'click', () => choose(state.current + 1));
-  on('#btn-sound', 'click', toggleSound);
+  on('#btn-prev', 'click', () => go(-1));
+  on('#btn-next', 'click', () => go(1));
+  on('#btn-sound', 'click', () => setSound(!state.sound));
   on('#btn-play', 'click', () => {
     state.playing = !state.playing;
     sync();
@@ -214,6 +225,7 @@ function bindControls(): void {
     state.tour = !state.tour;
     if (!state.tour) return sync();
     state.playing = true;
+    if (!state.sound) setSound(true); // sin él, el recorrido pasaba entero en silencio
     choose(0, true);
   });
 
@@ -295,8 +307,8 @@ function bindControls(): void {
       e.preventDefault();
       // Mantener el espacio no alterna la pausa en ráfaga; mantener ←/→ sí recorre sistemas.
       if (!e.repeat) buttons.play.click();
-    } else if (e.key === 'ArrowLeft') choose(state.current - 1);
-    else if (e.key === 'ArrowRight') choose(state.current + 1);
+    } else if (e.key === 'ArrowLeft') go(-1);
+    else if (e.key === 'ArrowRight') go(1);
   });
 
   // Enlace a otro sistema abierto en esta misma pestaña: solo cambia el hash, no se recarga.
@@ -336,8 +348,7 @@ function frame(now: number): void {
     step(dt, now);
     if (state.tour) stepTour(dt);
   }
-  const stage = state.all ? TOUR_ALL_SECONDS : TOUR_SECONDS;
-  tourProgress.style.transform = `scaleX(${state.tour ? Math.min(1, state.tourT / stage) : 0})`;
+  tourProgress.style.transform = `scaleX(${state.tour ? Math.min(1, state.tourT / stageSeconds()) : 0})`;
   renderer.draw(systems, state.current, state.all, state.mult, now, now - lastMoved < FLASH_SETTLE_MS);
   requestAnimationFrame(frame);
 }
@@ -359,9 +370,14 @@ function step(dt: number, now: number): void {
   });
 }
 
+const stageSeconds = (): number => (state.all ? TOUR_ALL_SECONDS : TOUR_SECONDS);
+
 function stepTour(dt: number): void {
   state.tourT += dt;
-  if (state.tourT < (state.all ? TOUR_ALL_SECONDS : TOUR_SECONDS)) return;
+  if (state.tourT >= stageSeconds()) nextStage();
+}
+
+function nextStage(): void {
   if (state.all) {
     state.tour = false;
     sync();
